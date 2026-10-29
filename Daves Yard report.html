@@ -110,8 +110,56 @@
                 border: none;
                 page-break-inside: auto;
             }
-            button, #drop-zone, .images, #annotate-modal, .hr-option { display: none !important; }
+            button, #drop-zone, .images, #annotate-modal, .hr-option, .fr-modal, #fr-toast, #update-banner, #video-wrap, .save-note { display: none !important; }
         }
+
+        /* ===== Saved reports / history / video / first-run additions ===== */
+        .fr-modal { display: none; position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.6);
+            align-items: center; justify-content: center; padding: 10px; }
+        .fr-modal.open { display: flex; }
+        .fr-card { background: #fff; border-radius: 10px; max-width: 680px; width: 100%; max-height: 100%;
+            overflow: auto; padding: 16px; box-sizing: border-box; }
+        .fr-card h2 { margin: 0 0 8px; font-size: 20px; }
+        .fr-card button { margin: 4px 3px; padding: 10px 14px; font-size: 14px; }
+        .fr-card.full { height: 100%; max-width: 900px; display: flex; flex-direction: column; }
+        .fr-row-buttons { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+        .btn-gray { background: #6c757d; }
+        .btn-gray:hover { background: #565e64; }
+        .btn-green { background: #28a745; }
+        .btn-green:hover { background: #1e7e34; }
+        .btn-red { background: #dc3545; }
+        .btn-red:hover { background: #b02a37; }
+        .perm-list { margin: 8px 0 12px; padding-left: 18px; line-height: 1.5; }
+        .perm-list li { margin-bottom: 6px; }
+        .perm-status { font-size: 14px; margin: 8px 0; min-height: 20px; }
+        #history-list { flex: 1 1 auto; overflow: auto; margin: 8px 0; border-top: 1px solid #eee; }
+        .hist-row { display: flex; gap: 8px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap;
+            padding: 10px 2px; border-bottom: 1px solid #eee; }
+        .hist-main { flex: 1 1 220px; min-width: 0; }
+        .hist-main .snip { font-size: 13px; color: #444; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .hist-actions { display: flex; flex-wrap: wrap; }
+        .hist-actions button { padding: 8px 10px; font-size: 13px; margin: 2px; }
+        .pill { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #e7f1ff; color: #0b5ed7; margin-left: 4px; vertical-align: middle; }
+        #viewer-modal, #recorder-modal { background: #111; padding: 0; }
+        #viewer-modal .viewer-bar, #recorder-modal .viewer-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+            display: flex; justify-content: space-between; align-items: center; gap: 6px;
+            padding: calc(env(safe-area-inset-top,0px) + 8px) 12px 8px; background: #1b1e26; color: #f2f3f5; }
+        #viewer-modal .viewer-bar button, #recorder-modal .viewer-bar button { margin: 0; padding: 8px 14px; font-size: 14px; }
+        #viewer-frame { position: absolute; top: 56px; left: 0; right: 0; bottom: 0; width: 100%; height: calc(100% - 56px); border: 0; background: #fff; }
+        #recorder-modal { flex-direction: column; }
+        #rec-preview { position: absolute; top: 56px; left: 0; right: 0; bottom: 120px; width: 100%; height: calc(100% - 176px); object-fit: contain; background: #000; }
+        #rec-controls { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: #1b1e26; color: #f2f3f5; text-align: center;
+            padding: 10px 10px calc(env(safe-area-inset-bottom,0px) + 10px); box-sizing: border-box; }
+        #rec-status { font-size: 14px; min-height: 20px; margin-bottom: 6px; }
+        #rec-countdown { font-size: 22px; font-weight: bold; color: #ff6b6b; }
+        #fr-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 3000; max-width: 92%;
+            background: #222; color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 15px; display: none; text-align: center; }
+        #update-banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2500; background: #0b5ed7; color: #fff;
+            padding: 12px 14px calc(env(safe-area-inset-bottom,0px) + 12px); display: none; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; font-size: 15px; }
+        #update-banner.show { display: flex; }
+        #update-banner button { margin: 0; padding: 8px 14px; font-size: 14px; background: #fff; color: #0b5ed7; }
+        #update-banner button.later { background: transparent; color: #fff; border: 1px solid #fff; }
+        #video-player { display: block; max-width: 100%; max-height: 260px; border-radius: 6px; background: #000; margin: 6px 0; }
     </style>
 </head>
 <body>
@@ -161,19 +209,33 @@
         <div style="margin:10px 0;">
             <button onclick="document.getElementById('camera-input').click()">Take Photo</button>
             <button onclick="clearImages()">Clear Images</button>
+            <button type="button" id="btn-record-video">🎥 Record Video (10 sec)</button>
+            <button type="button" id="btn-remove-video" style="display:none;background:#dc3545;">Remove Video</button>
         </div>
         
         <div class="images" id="image-preview"></div>
+        <input type="file" id="video-input" accept="video/*" capture="environment" style="display:none;">
+        <div id="video-wrap" style="display:none; margin:10px 0;">
+            <label style="margin-top:0;">Video (goes into the saved report):</label>
+            <video id="video-player" controls playsinline></video>
+            <div class="note" id="video-info"></div>
+        </div>
 
         <label class="hr-option" style="display:flex; align-items:center; gap:8px; font-weight:normal; margin:0 0 10px;">
             <input type="checkbox" id="high-res-export" style="width:auto; margin:0;">
-            High resolution photos in PNG/PDF export (bigger files, slower — may struggle on older phones)
+            High resolution photos in PNG/PDF export and saved reports (bigger files, slower — may struggle on older phones)
         </label>
 
         <button onclick="if (requireYardAndShift()) generatePreview()">Update Preview</button>
         <button onclick="if (requireYardAndShift()) exportAsImage()">Export as Image (PNG)</button>
         <button onclick="if (requireYardAndShift()) exportAsPDF()">Download PDF</button>
         <button onclick="if (requireYardAndShift()) { generatePreview(); window.print(); }">Print</button>
+        <div style="margin:6px 0; padding-top:8px; border-top:1px solid #eee;">
+            <button type="button" id="btn-save-report" style="background:#28a745;">💾 Save Report</button>
+            <button type="button" id="btn-history" style="background:#6c42c7;">📂 History</button>
+            <button type="button" id="btn-new-report" style="background:#6c757d;">🆕 New Report</button>
+            <div class="note save-note">Save Report downloads one file with the text, photos and video, and keeps a copy in History. PNG / PDF / Print include photos only.</div>
+        </div>
         
         <div id="preview">
             <h2 id="preview-title" style="margin-top:0; text-align:center; font-size:22pt; font-weight:bold;">Hillsboro Yard</h2>
@@ -999,11 +1061,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
 
 
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js').catch(() => {});
-            });
-        }
 
         // Auto-date + empty report box
         window.onload = () => {
@@ -1435,6 +1492,751 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 return out;
             }
         })();
+    </script>
+
+    <!-- ===== Saved reports / history / video / first-run additions ===== -->
+    <div id="welcome-modal" class="fr-modal" role="dialog" aria-modal="true">
+        <div class="fr-card">
+            <h2>Welcome to Field Report</h2>
+            <p>Before you start, this app will ask your phone for a few things:</p>
+            <ul class="perm-list">
+                <li><b>Camera &amp; microphone</b> &mdash; for photos and the 10-second video clip. Your phone will pop up a question; tap <b>Allow</b>.</li>
+                <li><b>Keep my saved reports</b> &mdash; asks the phone not to erase your report history when space runs low.</li>
+                <li><b>Works offline</b> &mdash; after the first load it runs with no signal, and checks for a newer version whenever you are online.</li>
+            </ul>
+            <div class="perm-status" id="perm-status"></div>
+            <div class="fr-row-buttons">
+                <button type="button" id="welcome-continue">Continue</button>
+                <button type="button" id="welcome-skip" class="btn-gray">Not now</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="recorder-modal" class="fr-modal">
+        <div class="viewer-bar"><strong>Record Video (max 10 sec)</strong><span><button type="button" id="rec-switch" class="btn-gray">Flip camera</button> <button type="button" id="rec-close" class="btn-gray">&#10005; Close</button></span></div>
+        <video id="rec-preview" muted playsinline autoplay></video>
+        <div id="rec-controls">
+            <div id="rec-status"></div>
+            <button type="button" id="rec-start" class="btn-red" style="margin:0 4px;padding:10px 18px;">&#9679; Start recording</button>
+            <button type="button" id="rec-stop" class="btn-gray" style="display:none;margin:0 4px;padding:10px 18px;">&#9632; Stop</button>
+            <button type="button" id="rec-fallback" class="btn-gray" style="margin:0 4px;padding:10px 14px;font-size:13px;">Use phone camera app instead</button>
+        </div>
+    </div>
+
+    <div id="history-modal" class="fr-modal" role="dialog" aria-modal="true">
+        <div class="fr-card full">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <h2 style="margin:0;">Saved Reports</h2>
+                <button type="button" id="history-close" class="btn-gray" style="margin:0;">&#10005; Close</button>
+            </div>
+            <div class="note" id="history-storage"></div>
+            <div id="history-list"></div>
+            <div class="fr-row-buttons">
+                <button type="button" id="history-export">&#11015; Export Backup</button>
+                <button type="button" id="history-import" class="btn-gray">&#11014; Import</button>
+                <button type="button" id="history-perms" class="btn-gray">Permissions</button>
+            </div>
+            <div class="note">Export Backup makes one file with every report. Import accepts a backup file or an individual saved report (.html), so you can move reports to another phone or computer.</div>
+            <input type="file" id="import-input" accept=".json,.html,.htm,application/json,text/html" multiple style="display:none;">
+        </div>
+    </div>
+
+    <div id="viewer-modal" class="fr-modal">
+        <div class="viewer-bar"><strong id="viewer-title">Report</strong><button type="button" id="viewer-close" class="btn-gray">&#10005; Close</button></div>
+        <iframe id="viewer-frame" sandbox="allow-scripts" title="Saved report"></iframe>
+    </div>
+
+    <div id="fr-toast" role="status"></div>
+    <div id="update-banner">
+        <span>A new version is available. Save your report first, then reload.</span>
+        <button type="button" id="update-reload">Reload now</button>
+        <button type="button" id="update-later" class="later">Later</button>
+    </div>
+    <script>
+(function () {
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+    const MAX_VIDEO_SECONDS = 10;
+    const WELCOME_KEY = 'fieldReportWelcomed';
+
+    // ---------- small helpers ----------
+    let toastTimer = null;
+    function toast(msg, ms) {
+        const t = $('fr-toast');
+        t.textContent = msg;
+        t.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { t.style.display = 'none'; }, ms || 4000);
+    }
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function fmtBytes(n) {
+        if (!n) return '0 KB';
+        if (n < 1024 * 1024) return Math.max(1, Math.round(n / 1024)) + ' KB';
+        return (n / 1024 / 1024).toFixed(1) + ' MB';
+    }
+    function fmtWhen(ts) {
+        const d = new Date(ts);
+        const date = new Intl.DateTimeFormat('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(d);
+        const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).format(d);
+        return date + ' ' + time;
+    }
+    function fmtWhenShort(ts) {
+        const d = new Date(ts);
+        return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).format(d);
+    }
+    function safeName(s) { return String(s).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim(); }
+    function downloadBlob(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    function readAsDataURL(blob) {
+        return new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result);
+            r.onerror = () => reject(r.error);
+            r.readAsDataURL(blob);
+        });
+    }
+    function dataUrlBytes(u) { return u ? Math.round((u.length - u.indexOf(',') - 1) * 0.75) : 0; }
+
+    // ---------- video ----------
+    let reportVideo = null; // { dataUrl, mime, seconds, bytes }
+
+    function setVideo(v) {
+        reportVideo = v;
+        const wrap = $('video-wrap');
+        if (v) {
+            $('video-player').src = v.dataUrl;
+            $('video-info').textContent = (v.seconds ? Math.round(v.seconds) + ' sec' : 'Video') + ' • ' + fmtBytes(v.bytes) + ' • will be embedded in the saved report';
+            wrap.style.display = 'block';
+            $('btn-remove-video').style.display = '';
+        } else {
+            const p = $('video-player');
+            p.removeAttribute('src');
+            p.load();
+            wrap.style.display = 'none';
+            $('btn-remove-video').style.display = 'none';
+        }
+    }
+
+    let recStream = null, recorder = null, recChunks = [], recTimer = null, recTick = null, recStartTs = 0;
+    let recFacing = 'environment', recMime = '', recStopping = false;
+
+    function pickMime() {
+        if (!window.MediaRecorder) return '';
+        const list = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+        for (const m of list) {
+            try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { /* keep trying */ }
+        }
+        return '';
+    }
+    function recSetUi(state, msg) {
+        $('rec-start').style.display = state === 'idle' ? '' : 'none';
+        $('rec-stop').style.display = state === 'recording' ? '' : 'none';
+        $('rec-switch').disabled = state === 'recording';
+        $('rec-status').innerHTML = msg || '';
+    }
+    function stopStream() {
+        if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; }
+        $('rec-preview').srcObject = null;
+    }
+    async function startStream() {
+        stopStream();
+        const video = { facingMode: { ideal: recFacing }, width: { ideal: 1280 }, height: { ideal: 720 } };
+        try {
+            recStream = await navigator.mediaDevices.getUserMedia({ video, audio: true });
+        } catch (e) {
+            // No microphone (or mic refused)? Fall back to picture only.
+            recStream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+        }
+        const p = $('rec-preview');
+        p.srcObject = recStream;
+        try { await p.play(); } catch (e) { /* autoplay muted is normally fine */ }
+    }
+    async function openRecorder() {
+        if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) {
+            $('video-input').click();
+            return;
+        }
+        $('recorder-modal').classList.add('open');
+        recSetUi('idle', 'Starting camera…');
+        $('rec-start').disabled = true;
+        try {
+            await startStream();
+            recSetUi('idle', 'Ready. Recording stops by itself at ' + MAX_VIDEO_SECONDS + ' seconds.');
+            $('rec-start').disabled = false;
+        } catch (err) {
+            const blocked = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+            recSetUi('idle', blocked
+                ? 'Camera is blocked. Allow Camera and Microphone for this site in your browser settings, or use the phone camera app below.'
+                : 'Could not start the camera. You can use the phone camera app instead.');
+        }
+    }
+    function closeRecorder() {
+        clearTimeout(recTimer);
+        clearInterval(recTick);
+        if (recorder && recorder.state !== 'inactive') {
+            recorder.onstop = null;
+            try { recorder.stop(); } catch (e) { /* ignore */ }
+        }
+        recorder = null;
+        recStopping = false;
+        stopStream();
+        $('recorder-modal').classList.remove('open');
+    }
+    function startRecording() {
+        if (!recStream) return;
+        recMime = pickMime();
+        const opts = { videoBitsPerSecond: 1800000, audioBitsPerSecond: 64000 };
+        if (recMime) opts.mimeType = recMime;
+        recChunks = [];
+        recStopping = false;
+        try {
+            recorder = new MediaRecorder(recStream, opts);
+        } catch (e) {
+            recorder = new MediaRecorder(recStream);
+        }
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+        recorder.onstop = onRecorderStop;
+        recorder.start(500);
+        recStartTs = performance.now();
+        recTick = setInterval(() => {
+            const left = Math.max(0, MAX_VIDEO_SECONDS - (performance.now() - recStartTs) / 1000);
+            recSetUi('recording', '<span id="rec-countdown">● ' + left.toFixed(1) + 's</span> left');
+        }, 100);
+        recTimer = setTimeout(stopRecording, MAX_VIDEO_SECONDS * 1000);
+        recSetUi('recording', '<span id="rec-countdown">● ' + MAX_VIDEO_SECONDS.toFixed(1) + 's</span> left');
+    }
+    function stopRecording() {
+        if (recStopping) return;
+        recStopping = true;
+        clearTimeout(recTimer);
+        clearInterval(recTick);
+        if (recorder && recorder.state !== 'inactive') {
+            recSetUi('idle', 'Finishing…');
+            recorder.stop();
+        }
+    }
+    async function onRecorderStop() {
+        const seconds = Math.min(MAX_VIDEO_SECONDS, (performance.now() - recStartTs) / 1000);
+        const type = ((recorder && recorder.mimeType) || recMime || 'video/webm').split(';')[0];
+        const blob = new Blob(recChunks, { type });
+        recChunks = [];
+        closeRecorder();
+        if (!blob.size) { toast('The recording was empty. Please try again.'); return; }
+        try {
+            const dataUrl = await readAsDataURL(blob);
+            setVideo({ dataUrl, mime: type, seconds, bytes: blob.size });
+            toast('Video added to this report.');
+        } catch (e) {
+            toast('Could not read the recording. Please try again.');
+        }
+    }
+    function probeDuration(file) {
+        return new Promise((resolve) => {
+            const v = document.createElement('video');
+            const url = URL.createObjectURL(file);
+            const done = (d) => { URL.revokeObjectURL(url); resolve(d); };
+            const timer = setTimeout(() => done(null), 5000);
+            v.preload = 'metadata';
+            v.onloadedmetadata = () => { clearTimeout(timer); done(isFinite(v.duration) ? v.duration : null); };
+            v.onerror = () => { clearTimeout(timer); done(null); };
+            v.src = url;
+        });
+    }
+    // Fallback: the phone's own camera app. It cannot be told to stop at 10 seconds, so we check afterward.
+    $('video-input').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!f) return;
+        closeRecorder();
+        const secs = await probeDuration(f);
+        if (secs && secs > MAX_VIDEO_SECONDS + 0.6) {
+            alert('That clip is about ' + Math.round(secs) + ' seconds. Please keep it to ' + MAX_VIDEO_SECONDS + ' seconds or less and try again.');
+            return;
+        }
+        if (f.size > 20 * 1024 * 1024 && !confirm('This clip is ' + fmtBytes(f.size) + ', which will make the saved report very large (hard to email). Use it anyway?')) return;
+        try {
+            const dataUrl = await readAsDataURL(f);
+            setVideo({ dataUrl, mime: f.type || 'video/mp4', seconds: secs || 0, bytes: f.size });
+            toast('Video added to this report.');
+        } catch (err) {
+            toast('Could not read that video.');
+        }
+    });
+    $('btn-record-video').addEventListener('click', openRecorder);
+    $('btn-remove-video').addEventListener('click', () => setVideo(null));
+    $('rec-start').addEventListener('click', startRecording);
+    $('rec-stop').addEventListener('click', stopRecording);
+    $('rec-close').addEventListener('click', closeRecorder);
+    $('rec-fallback').addEventListener('click', () => $('video-input').click());
+    $('rec-switch').addEventListener('click', async () => {
+        recFacing = recFacing === 'environment' ? 'user' : 'environment';
+        try { await startStream(); } catch (e) { toast('Could not switch cameras.'); }
+    });
+
+    // ---------- IndexedDB (history) ----------
+    function openDb() {
+        return new Promise((resolve, reject) => {
+            if (!window.indexedDB) { reject(new Error('IndexedDB not available')); return; }
+            const req = indexedDB.open('fieldReportHistory', 1);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                db.createObjectStore('meta', { keyPath: 'id' });
+                db.createObjectStore('data');
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+    function txDone(tx) {
+        return new Promise((resolve, reject) => {
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+            tx.onabort = () => reject(tx.error || new Error('Storage write was cancelled'));
+        });
+    }
+    function reqP(req) {
+        return new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
+    }
+    async function dbPut(meta, data) {
+        const db = await openDb();
+        const tx = db.transaction(['meta', 'data'], 'readwrite');
+        tx.objectStore('meta').put(meta);
+        tx.objectStore('data').put(data, meta.id);
+        await txDone(tx);
+        db.close();
+    }
+    async function dbListMeta() {
+        const db = await openDb();
+        const rows = await reqP(db.transaction('meta').objectStore('meta').getAll());
+        db.close();
+        return rows.sort((a, b) => b.createdAt - a.createdAt);
+    }
+    async function dbGet(id) {
+        const db = await openDb();
+        const tx = db.transaction(['meta', 'data']);
+        const meta = await reqP(tx.objectStore('meta').get(id));
+        const data = await reqP(tx.objectStore('data').get(id));
+        db.close();
+        return meta && data ? { meta, data } : null;
+    }
+    async function dbDelete(id) {
+        const db = await openDb();
+        const tx = db.transaction(['meta', 'data'], 'readwrite');
+        tx.objectStore('meta').delete(id);
+        tx.objectStore('data').delete(id);
+        await txDone(tx);
+        db.close();
+    }
+    async function dbHas(id) {
+        const db = await openDb();
+        const m = await reqP(db.transaction('meta').objectStore('meta').getKey(id));
+        db.close();
+        return m !== undefined;
+    }
+
+    // ---------- building the saved report ----------
+    function downscale(src, maxDim, quality) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const w = img.naturalWidth, h = img.naturalHeight;
+                    const longest = Math.max(w, h);
+                    if (!longest || (longest <= maxDim && dataUrlBytes(src) < 600 * 1024)) { resolve(src); return; }
+                    const k = Math.min(1, maxDim / longest);
+                    const c = document.createElement('canvas');
+                    c.width = Math.max(1, Math.round(w * k));
+                    c.height = Math.max(1, Math.round(h * k));
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(0, 0, c.width, c.height);
+                    ctx.drawImage(img, 0, 0, c.width, c.height);
+                    const out = c.toDataURL('image/jpeg', quality);
+                    resolve(out.length < src.length ? out : src);
+                } catch (e) { resolve(src); }
+            };
+            img.onerror = () => resolve(src);
+            img.src = src;
+        });
+    }
+
+    async function collectReport() {
+        generatePreview();
+        const highRes = $('high-res-export').checked;
+        const images = [];
+        for (const src of uploadedImages) images.push(highRes ? src : await downscale(src, 1600, 0.85));
+        const createdAt = Date.now();
+        const id = 'r' + createdAt.toString(36) + Math.random().toString(36).slice(2, 6);
+        const text = $('report-text').value;
+        const yard = $('report-yard').value;
+        const shift = $('report-shift').value;
+        const data = {
+            text,
+            images,
+            video: reportVideo ? { dataUrl: reportVideo.dataUrl, mime: reportVideo.mime, seconds: reportVideo.seconds } : null
+        };
+        const meta = {
+            id, createdAt,
+            heading: previewTitle.textContent,
+            reporter: $('reporter-name').value.trim(),
+            yard, shift,
+            photoCount: images.length,
+            hasVideo: !!data.video,
+            snippet: text.replace(/\s+/g, ' ').trim().slice(0, 140),
+            bytes: images.reduce((n, s) => n + dataUrlBytes(s), 0) + (data.video ? dataUrlBytes(data.video.dataUrl) : 0) + text.length
+        };
+        return { meta, data };
+    }
+
+    function reportFileName(meta) {
+        const d = new Date(meta.createdAt);
+        const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).format(d).replace(':', '-').replace(' ', '');
+        const day = new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(d);
+        const date = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(d).replace(/\//g, '-');
+        const label = [meta.yard, meta.shift].filter(Boolean).join(' ');
+        return safeName(time + ' ' + day + ' ' + date + (label ? ' - ' + label : '')) + '.html';
+    }
+
+    function buildReportHtml(meta, data) {
+        const metaLine = [meta.reporter, meta.yard ? meta.yard + ' Yard' : '', meta.shift ? meta.shift + ' Shift' : ''].filter(Boolean).join(' • ');
+        const embedded = JSON.stringify({
+            app: 'field-report', version: 1, id: meta.id, createdAt: meta.createdAt, heading: meta.heading,
+            reporter: meta.reporter, yard: meta.yard, shift: meta.shift, text: data.text
+        }).replace(/</g, '\\u003c');
+        const photos = (data.images || []).map((src, i) =>
+            '<img class="photo" alt="Photo ' + (i + 1) + '" src="' + src + '">').join('\n');
+        const video = data.video
+            ? '<h3 class="vhead">Video</h3>\n<video class="report-video" controls playsinline preload="metadata" src="' + data.video.dataUrl + '"></video>\n<p class="vnote">Video does not show when printed.</p>'
+            : '';
+        return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="UTF-8">' +
+            '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+            '<title>' + esc(meta.heading + ' - Field Report - ' + fmtWhen(meta.createdAt)) + '</title>' +
+            '<style>' +
+            'body{font-family:Arial,sans-serif;margin:0;background:#f4f4f4;color:#111}' +
+            '.page{max-width:900px;margin:0 auto;background:#fff;padding:24px 20px;min-height:100vh;box-sizing:border-box}' +
+            'h1{text-align:center;font-size:26px;margin:0}' +
+            '.sub{text-align:center;font-size:18px;font-weight:bold;margin-top:2px}' +
+            '.gen{text-align:center;font-size:11px;color:#666;margin-top:2px}' +
+            '.meta{text-align:center;font-size:15px;font-weight:600;margin-top:10px}' +
+            '.when{text-align:center;font-size:15px;margin-top:6px}' +
+            '.text{margin-top:22px;white-space:pre-wrap;font-size:20px;font-weight:bold;line-height:1.4;overflow-wrap:anywhere}' +
+            '.vhead{margin:26px 0 6px}.report-video{width:100%;max-height:70vh;background:#000;border-radius:6px}' +
+            '.vnote{font-size:12px;color:#777;margin:4px 0 0}' +
+            '.photos{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
+            '.photo{width:100%;height:auto;border:1px solid #ddd;cursor:zoom-in}' +
+            '@media(max-width:600px){.photos{grid-template-columns:1fr}.page{padding:16px 12px}}' +
+            '@media print{body{background:#fff}.page{padding:0}.report-video,.vhead,.vnote{display:none}.photo{page-break-inside:avoid}}' +
+            '</style></head><body><div class="page">' +
+            '<h1>' + esc(meta.heading) + '</h1><div class="sub">Field Report</div><div class="gen">Generated by Mobile App</div>' +
+            (metaLine ? '<div class="meta">' + esc(metaLine) + '</div>' : '') +
+            '<div class="when">' + esc(fmtWhen(meta.createdAt)) + '</div>' +
+            '<div class="text">' + esc(data.text) + '</div>' +
+            video +
+            (photos ? '\n<div class="photos">\n' + photos + '\n</div>' : '') +
+            '</div>' +
+            '<script type="application/json" id="field-report-data">' + embedded + '<\/script>' +
+            '<script>document.querySelectorAll("img.photo").forEach(function(i){i.onclick=function(){var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out";var m=document.createElement("img");m.src=i.src;m.style.cssText="max-width:100%;max-height:100%;object-fit:contain";o.appendChild(m);o.onclick=function(){o.remove()};document.body.appendChild(o)}});<\/script>' +
+            '</body></html>';
+    }
+
+    // ---------- Save Report ----------
+    let saving = false;
+    async function saveReport() {
+        if (saving) return;
+        if (!requireYardAndShift()) return;
+        saving = true;
+        const btn = $('btn-save-report');
+        const label = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Saving…';
+        try {
+            const { meta, data } = await collectReport();
+            const html = buildReportHtml(meta, data);
+            const name = reportFileName(meta);
+            downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), name);
+            try {
+                await dbPut(meta, data);
+                toast('Saved “' + name + '” to your device and added to History.', 5000);
+            } catch (e) {
+                toast('File downloaded, but it could not be added to History (storage full or blocked). Use Import later to add it.', 7000);
+            }
+        } catch (e) {
+            alert('Saving failed: ' + (e && e.message ? e.message : e));
+        } finally {
+            saving = false;
+            btn.disabled = false;
+            btn.textContent = label;
+        }
+    }
+    $('btn-save-report').addEventListener('click', saveReport);
+
+    function refreshTitle() {
+        const d = new Date();
+        $('title').value = 'Field Report - ' + fmtWhen(d.getTime());
+        document.title = getFileNameStamp();
+    }
+    $('btn-new-report').addEventListener('click', () => {
+        const dirty = $('report-text').value.trim() || uploadedImages.length || reportVideo;
+        if (dirty && !confirm('Clear this report and start a new one?\n\nReports you already saved stay in History.')) return;
+        $('report-text').value = '';
+        document.querySelectorAll('.quick-note').forEach((c) => { c.checked = false; });
+        $('report-yard').value = '';
+        $('report-shift').value = '';
+        clearImages();
+        setVideo(null);
+        refreshTitle();
+        generatePreview();
+        window.scrollTo(0, 0);
+    });
+
+    // ---------- History ----------
+    async function renderHistory() {
+        const list = $('history-list');
+        let rows = [];
+        try { rows = await dbListMeta(); } catch (e) {
+            list.innerHTML = '<p class="note">History is not available in this browser (private mode or storage blocked).</p>';
+            return;
+        }
+        if (!rows.length) {
+            list.innerHTML = '<p class="note" style="padding:12px 2px;">No saved reports yet. Tap “Save Report” after filling one out.</p>';
+        } else {
+            list.innerHTML = rows.map((m) =>
+                '<div class="hist-row" data-id="' + esc(m.id) + '">' +
+                '<div class="hist-main"><b>' + esc(m.heading || 'Field Report') + '</b>' +
+                (m.shift ? '<span class="pill">' + esc(m.shift) + '</span>' : '') +
+                '<div class="note">' + esc(fmtWhenShort(m.createdAt)) + (m.reporter ? ' • ' + esc(m.reporter) : '') +
+                ' • ' + m.photoCount + ' photo' + (m.photoCount === 1 ? '' : 's') + (m.hasVideo ? ' • 🎥 video' : '') +
+                ' • ' + esc(fmtBytes(m.bytes)) + '</div>' +
+                (m.snippet ? '<div class="snip">' + esc(m.snippet) + '</div>' : '') + '</div>' +
+                '<div class="hist-actions">' +
+                '<button type="button" data-act="open">Open</button>' +
+                '<button type="button" data-act="send" class="btn-green">Send</button>' +
+                '<button type="button" data-act="download" class="btn-gray">Download</button>' +
+                '<button type="button" data-act="delete" class="btn-red">Delete</button>' +
+                '</div></div>').join('');
+        }
+        const st = $('history-storage');
+        st.textContent = '';
+        try {
+            if (navigator.storage && navigator.storage.estimate) {
+                const e = await navigator.storage.estimate();
+                let persisted = '';
+                if (navigator.storage.persisted) persisted = (await navigator.storage.persisted()) ? ' • protected from auto-clearing' : ' • not protected from auto-clearing';
+                st.textContent = rows.length + ' saved • using ' + fmtBytes(e.usage) + ' of about ' + fmtBytes(e.quota) + persisted;
+            } else {
+                st.textContent = rows.length + ' saved';
+            }
+        } catch (e) { st.textContent = rows.length + ' saved'; }
+    }
+    function openHistory() {
+        $('history-modal').classList.add('open');
+        renderHistory();
+    }
+    function closeHistory() { $('history-modal').classList.remove('open'); }
+    $('btn-history').addEventListener('click', openHistory);
+    $('history-close').addEventListener('click', closeHistory);
+
+    let viewerUrl = null;
+    function closeViewer() {
+        $('viewer-modal').classList.remove('open');
+        $('viewer-frame').removeAttribute('src');
+        if (viewerUrl) { URL.revokeObjectURL(viewerUrl); viewerUrl = null; }
+    }
+    $('viewer-close').addEventListener('click', closeViewer);
+
+    async function rowAction(act, id) {
+        if (act === 'delete') {
+            if (!confirm('Delete this saved report from History?\n\n(A copy you already downloaded or sent is not affected.)')) return;
+            await dbDelete(id);
+            await renderHistory();
+            return;
+        }
+        const rec = await dbGet(id);
+        if (!rec) { toast('That report could not be found.'); return; }
+        const html = buildReportHtml(rec.meta, rec.data);
+        const name = reportFileName(rec.meta);
+        if (act === 'open') {
+            if (viewerUrl) URL.revokeObjectURL(viewerUrl);
+            viewerUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+            $('viewer-title').textContent = rec.meta.heading + ' • ' + fmtWhenShort(rec.meta.createdAt);
+            $('viewer-frame').src = viewerUrl;
+            $('viewer-modal').classList.add('open');
+        } else if (act === 'download') {
+            downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), name);
+            toast('Downloaded “' + name + '”');
+        } else if (act === 'send') {
+            const file = new File([html], name, { type: 'text/html' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try {
+                    await navigator.share({ files: [file], title: rec.meta.heading + ' - Field Report', text: rec.meta.heading + ' Field Report - ' + fmtWhen(rec.meta.createdAt) });
+                } catch (e) {
+                    if (e && e.name !== 'AbortError') toast('Sharing failed: ' + e.message);
+                }
+            } else {
+                downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), name);
+                toast('This browser can’t open the share menu, so the file was downloaded. Attach it to an email or message from your Downloads.', 8000);
+            }
+        }
+    }
+    $('history-list').addEventListener('click', async (ev) => {
+        const b = ev.target.closest('button[data-act]');
+        if (!b) return;
+        const row = b.closest('.hist-row');
+        try { await rowAction(b.dataset.act, row.dataset.id); }
+        catch (e) { toast('Something went wrong: ' + (e && e.message ? e.message : e)); }
+    });
+
+    // ---------- Export / Import ----------
+    $('history-export').addEventListener('click', async () => {
+        try {
+            const metas = await dbListMeta();
+            if (!metas.length) { toast('Nothing to export yet.'); return; }
+            const parts = ['{"app":"field-report","version":1,"exportedAt":' + Date.now() + ',"reports":['];
+            for (let i = 0; i < metas.length; i++) {
+                const rec = await dbGet(metas[i].id);
+                if (!rec) continue;
+                parts.push((i ? ',' : '') + JSON.stringify(rec));
+            }
+            parts.push(']}');
+            const stamp = new Date().toISOString().slice(0, 10);
+            downloadBlob(new Blob(parts, { type: 'application/json' }), 'Field Reports backup ' + stamp + '.json');
+            toast('Backup file downloaded (' + metas.length + ' reports).', 5000);
+        } catch (e) { toast('Export failed: ' + (e && e.message ? e.message : e)); }
+    });
+    $('history-import').addEventListener('click', () => $('import-input').click());
+
+    function metaFromData(m, data) {
+        return {
+            id: m.id, createdAt: m.createdAt, heading: m.heading, reporter: m.reporter || '',
+            yard: m.yard || '', shift: m.shift || '',
+            photoCount: data.images.length, hasVideo: !!data.video,
+            snippet: (data.text || '').replace(/\s+/g, ' ').trim().slice(0, 140),
+            bytes: data.images.reduce((n, s) => n + dataUrlBytes(s), 0) + (data.video ? dataUrlBytes(data.video.dataUrl) : 0) + (data.text || '').length
+        };
+    }
+    function parseReportHtml(text) {
+        const doc = new DOMParser().parseFromString(text, 'text/html');
+        const j = doc.getElementById('field-report-data');
+        if (!j) return null;
+        const m = JSON.parse(j.textContent);
+        if (!m || m.app !== 'field-report') return null;
+        const images = Array.from(doc.querySelectorAll('img.photo')).map((i) => i.getAttribute('src')).filter((s) => s && s.indexOf('data:image/') === 0);
+        const v = doc.querySelector('video.report-video');
+        const vsrc = v && v.getAttribute('src');
+        const video = vsrc && vsrc.indexOf('data:video/') === 0 ? { dataUrl: vsrc, mime: vsrc.slice(5, vsrc.indexOf(';')), seconds: 0 } : null;
+        const data = { text: String(m.text || ''), images, video };
+        const id = typeof m.id === 'string' && m.id ? m.id : 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        return { meta: metaFromData({ id, createdAt: Number(m.createdAt) || Date.now(), heading: String(m.heading || 'Field Report'), reporter: String(m.reporter || ''), yard: String(m.yard || ''), shift: String(m.shift || '') }, data), data };
+    }
+    $('import-input').addEventListener('change', async (ev) => {
+        const files = Array.from(ev.target.files || []);
+        ev.target.value = '';
+        let added = 0, skipped = 0, bad = 0;
+        for (const f of files) {
+            try {
+                const text = await f.text();
+                let recs = [];
+                if (/\.json$/i.test(f.name) || text.trimStart().charAt(0) === '{') {
+                    const j = JSON.parse(text);
+                    if (!j || j.app !== 'field-report' || !Array.isArray(j.reports)) { bad++; continue; }
+                    recs = j.reports.filter((r) => r && r.meta && r.meta.id && r.data && Array.isArray(r.data.images));
+                } else {
+                    const r = parseReportHtml(text);
+                    if (r) recs = [r]; else { bad++; continue; }
+                }
+                for (const r of recs) {
+                    if (await dbHas(r.meta.id)) { skipped++; continue; }
+                    await dbPut(r.meta, r.data);
+                    added++;
+                }
+            } catch (e) { bad++; }
+        }
+        await renderHistory();
+        toast('Imported ' + added + (skipped ? ', skipped ' + skipped + ' already here' : '') + (bad ? ', ' + bad + ' file(s) not recognized' : '') + '.', 6000);
+    });
+
+    // ---------- First-run permissions ----------
+    function showWelcome() { $('perm-status').textContent = ''; $('welcome-modal').classList.add('open'); }
+    function endWelcome() {
+        try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) { /* ignore */ }
+        $('welcome-modal').classList.remove('open');
+    }
+    $('welcome-skip').addEventListener('click', endWelcome);
+    $('history-perms').addEventListener('click', () => { closeHistory(); showWelcome(); });
+    $('welcome-continue').addEventListener('click', async () => {
+        const out = [];
+        const status = $('perm-status');
+        $('welcome-continue').disabled = true;
+        status.textContent = 'Waiting for your phone…';
+        // Camera + microphone (the browser shows its own prompt)
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            try {
+                const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                s.getTracks().forEach((t) => t.stop());
+                out.push('✅ Camera and microphone allowed');
+            } catch (e) {
+                try {
+                    const s = await navigator.mediaDevices.getUserMedia({ video: true });
+                    s.getTracks().forEach((t) => t.stop());
+                    out.push('✅ Camera allowed • ⚠️ microphone not available (video will have no sound)');
+                } catch (e2) {
+                    out.push('⚠️ Camera blocked. Photos and the phone-camera-app video option still work. To turn it on later, open your browser’s site settings for this page and allow Camera and Microphone.');
+                }
+            }
+        } else {
+            out.push('⚠️ Live camera is not available here (needs a secure https page). The phone camera app option still works.');
+        }
+        // Persistent storage
+        try {
+            if (navigator.storage && navigator.storage.persist) {
+                const ok = await navigator.storage.persist();
+                out.push(ok ? '✅ Saved reports protected from auto-clearing' : 'ℹ️ The phone did not grant protected storage. Use Export Backup in History now and then.');
+            }
+        } catch (e) { /* ignore */ }
+        status.innerHTML = out.map(esc).join('<br>');
+        $('welcome-continue').disabled = false;
+        $('welcome-continue').textContent = 'Done';
+        $('welcome-continue').onclick = endWelcome;
+        try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) { /* ignore */ }
+    });
+    window.addEventListener('load', () => {
+        let seen = false;
+        try { seen = !!localStorage.getItem(WELCOME_KEY); } catch (e) { /* treat as first run */ }
+        if (!seen) setTimeout(showWelcome, 400);
+    });
+
+    // ---------- Offline + update checks ----------
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', (ev) => {
+            if (ev.data && ev.data.type === 'UPDATE_READY') $('update-banner').classList.add('show');
+        });
+        const askCheck = () => {
+            if (!navigator.onLine) return;
+            navigator.serviceWorker.ready.then((reg) => {
+                if (reg.active) reg.active.postMessage({ type: 'CHECK', url: location.href.split('#')[0] });
+            }).catch(() => {});
+        };
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js').then(() => askCheck()).catch(() => {});
+        });
+        window.addEventListener('online', askCheck);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') askCheck(); });
+        window.__frAskCheck = askCheck;
+    }
+    $('update-reload').addEventListener('click', () => location.reload());
+    $('update-later').addEventListener('click', () => $('update-banner').classList.remove('show'));
+})();
     </script>
 </body>
 </html>
